@@ -1,0 +1,136 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "cmake build",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/build.ps1"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": {
+                "owner": "gcc",
+                "fileLocation": [
+                    "absolute"
+                ],
+                "pattern": {
+                    "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "message": 5
+                }
+            }
+        },
+        {
+            "label": "cmake clean build",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/build.ps1",
+                "-Clean"
+            ],
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "flash (ST-Link)",
+            "type": "shell",
+            "command": "C:/tools-mcu/openocd/bin/openocd.exe",
+            "args": [
+                "-s",
+                "C:/tools-mcu/openocd/openocd/scripts",
+                "-f",
+                "interface/stlink.cfg",
+                "-f",
+                "target/stm32f1x.cfg",
+                "-c",
+                "program {${workspaceFolder}/build/cmake/Teplitsa_v2.0.elf} verify reset exit"
+            ],
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "flash (CMSIS-DAP)",
+            "type": "shell",
+            "command": "C:/tools-mcu/openocd/bin/openocd.exe",
+            "args": [
+                "-s",
+                "C:/tools-mcu/openocd/openocd/scripts",
+                "-f",
+                "interface/cmsis-dap.cfg",
+                "-f",
+                "target/stm32f1x.cfg",
+                "-c",
+                "program {${workspaceFolder}/build/cmake/Teplitsa_v2.0.elf} verify reset exit"
+            ],
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "flash USB (HID bootloader)",
+            "detail": "Собрать и залить прошивку по USB - программатор не нужен",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/scripts/flash-usb.ps1"
+            ],
+            "group": "build",
+            "dependsOn": "cmake build",
+            "problemMatcher": []
+        },
+        {
+            "label": "flash USB (выбрать COM-порт)",
+            "detail": "То же самое, но порт указывается вручную",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/scripts/flash-usb.ps1",
+                "-Port",
+                "${input:comPort}"
+            ],
+            "group": "build",
+            "dependsOn": "cmake build",
+            "problemMatcher": []
+        },
+        {
+            "label": "install HID bootloader (CMSIS-DAP, один раз)",
+            "detail": "Разовая заливка загрузчика по SWD программатором CMSIS-DAP - после неё шьём по USB",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/scripts/flash-bootloader.ps1"
+            ],
+            "group": "build",
+            "problemMatcher": []
+        }
+    ],
+    "inputs": [
+        {
+            "id": "comPort",
+            "type": "promptString",
+            "description": "COM-порт платы (например COM7)",
+            "default": "COM7"
+        }
+    ]
+}
